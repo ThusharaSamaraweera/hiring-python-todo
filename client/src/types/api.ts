@@ -42,3 +42,16 @@ export interface PaginatedTodos {
     totalPages: number
   }
 }
+
+export const TodoStatus = {
+  ALL: 'all',
+  PENDING: 'pending',
+  COMPLETED: 'completed',
+} as const
+
+export type TodoStatus = (typeof TodoStatus)[keyof typeof TodoStatus]
+
+export interface TodoQuery {
+  search: string
+  status: TodoStatus
+}

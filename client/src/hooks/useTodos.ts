@@ -1,16 +1,21 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'react-toastify'
 
 import { createTodo, fetchTodos } from '../api'
-import type { CreateTodoInput } from '../types'
+import { TodoStatus, type CreateTodoInput, type TodoQuery } from '../types'
 import { getErrorMessage } from '../utils/errorMessage'
 
 export function useTodos() {
+  const [todoQuery, setTodoQuery] = useState<TodoQuery>({
+    search: '',
+    status: TodoStatus.ALL,
+  })
   const queryClient = useQueryClient()
   const todosQuery = useQuery({
-    queryKey: ['todos'],
-    queryFn: () => fetchTodos(),
+    queryKey: ['todos', todoQuery],
+    queryFn: () => fetchTodos(todoQuery),
+    placeholderData: (previous) => previous,
   })
 
   useEffect(() => {
@@ -32,6 +37,8 @@ export function useTodos() {
   })
 
   return {
+    todoQuery,
+    setTodoQuery,
     todosPage: todosQuery.data,
     isLoadingTodos: todosQuery.isLoading,
     isFetchingTodos: todosQuery.isFetching,

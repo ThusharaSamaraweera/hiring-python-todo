@@ -1,12 +1,14 @@
 import axios, { type AxiosRequestConfig } from 'axios'
 
 import { apiClient } from './client'
+import { TodoStatus } from '../types'
 import type {
   ApiErrorResponse,
   ApiResponse,
   CreateTodoInput,
   PaginatedTodos,
   Todo,
+  TodoQuery,
 } from '../types'
 
 export class ApiError extends Error {
@@ -78,6 +80,18 @@ export function createTodo(input: CreateTodoInput): Promise<Todo> {
   })
 }
 
-export function fetchTodos(): Promise<PaginatedTodos> {
-  return request<PaginatedTodos>('/todos')
+export function fetchTodos(query: TodoQuery): Promise<PaginatedTodos> {
+  const done =
+    query.status === TodoStatus.ALL
+      ? undefined
+      : query.status === TodoStatus.COMPLETED
+
+  const search = query.search.trim()
+
+  return request<PaginatedTodos>('/todos', {
+    params: {
+      ...(done === undefined ? {} : { done }),
+      ...(search ? { search } : {}),
+    },
+  })
 }
