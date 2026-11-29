@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from uuid import UUID
 
 import structlog
@@ -33,6 +34,28 @@ class TodoRepository:
             todo_id=str(todo_id),
         )
         return self.session.get(Todo, todo_id)
+
+    def update(
+        self,
+        todo: Todo,
+        *,
+        title: str | None = None,
+        description: str | None = None,
+        description_provided: bool = False,
+    ) -> Todo:
+        """Update supplied TODO fields without committing the transaction."""
+        logger.info(
+            "Updating TODO in TODO repository",
+            todo_id=str(todo.id),
+        )
+        if title is not None:
+            todo.title = title
+        if description_provided:
+            todo.description = description
+        todo.updated_at = datetime.now(UTC)
+        self.session.flush()
+        self.session.refresh(todo)
+        return todo
 
     def list_todos(
         self,

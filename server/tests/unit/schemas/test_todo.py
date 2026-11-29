@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.schemas.todo import TodoCreate, TodoListQuery
+from app.schemas.todo import TodoCreate, TodoListQuery, TodoUpdate
 
 
 def test_valid_todo_create_is_accepted() -> None:
@@ -88,3 +88,55 @@ def test_list_search_is_normalized(search: str | None, expected: str | None) -> 
     query = TodoListQuery(search=search)
 
     assert query.search == expected
+
+
+@pytest.mark.parametrize(
+    ("payload", "fields_set"),
+    [
+        ({"title": "Updated"}, {"title"}),
+        ({"description": "Updated description"}, {"description"}),
+        (
+            {"title": "Updated", "description": "Updated description"},
+            {"title", "description"},
+        ),
+        ({"description": None}, {"description"}),
+        ({"description": ""}, {"description"}),
+    ],
+)
+def test_todo_update_accepts_supported_partial_payloads(
+    payload: dict[str, str | None],
+    fields_set: set[str],
+) -> None:
+    update = TodoUpdate.model_validate(payload)
+
+    assert update.model_fields_set == fields_set
+
+
+def test_todo_update_trims_title() -> None:
+    update = TodoUpdate(title="  Updated title  ")
+
+    assert update.title == "Updated title"
+
+
+def test_todo_update_accepts_length_boundaries() -> None:
+    update = TodoUpdate(title="x" * 200, description="x" * 1000)
+
+    assert len(update.title or "") == 200
+    assert len(update.description or "") == 1000
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"unknown": "value"},
+        {"title": None},
+        {"title": ""},
+        {"title": "   "},
+        {"title": "x" * 201},
+        {"description": "x" * 1001},
+    ],
+)
+def test_todo_update_rejects_invalid_payloads(payload: dict[str, object]) -> None:
+    with pytest.raises(ValidationError):
+        TodoUpdate.model_validate(payload)

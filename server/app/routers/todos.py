@@ -7,7 +7,13 @@ from fastapi import APIRouter, Query, status
 from app.dependencies import TodoServiceDependency
 from app.schemas.error import ApiResponse, ErrorResponse
 from app.schemas.pagination import PaginationMetadata
-from app.schemas.todo import TodoCreate, TodoListQuery, TodoListResponse, TodoResponse
+from app.schemas.todo import (
+    TodoCreate,
+    TodoListQuery,
+    TodoListResponse,
+    TodoResponse,
+    TodoUpdate,
+)
 
 router = APIRouter(prefix="/api/todos", tags=["todos"])
 logger = structlog.get_logger(__name__)
@@ -99,6 +105,38 @@ def get_todo_by_id(
         todo_id=str(todo_id),
     )
     todo = service.get_todo_by_id(todo_id)
+    return ApiResponse(
+        statusCode=status.HTTP_200_OK,
+        data=TodoResponse.model_validate(todo),
+    )
+
+
+@router.put(
+    "/{todo_id}",
+    response_model=ApiResponse[TodoResponse],
+    status_code=status.HTTP_200_OK,
+    responses={
+        404: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+    },
+)
+def update_todo(
+    todo_id: UUID,
+    payload: TodoUpdate,
+    service: TodoServiceDependency,
+) -> ApiResponse[TodoResponse]:
+    """Update the title and/or description of a TODO."""
+    logger.info(
+        "Updating TODO in TODO router",
+        todo_id=str(todo_id),
+    )
+    todo = service.update_todo(
+        todo_id,
+        title=payload.title,
+        description=payload.description,
+        description_provided="description" in payload.model_fields_set,
+    )
     return ApiResponse(
         statusCode=status.HTTP_200_OK,
         data=TodoResponse.model_validate(todo),

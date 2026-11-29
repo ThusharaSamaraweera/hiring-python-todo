@@ -42,6 +42,36 @@ class TodoService:
             raise NotFoundError("TODO not found")
         return todo
 
+    def update_todo(
+        self,
+        todo_id: UUID,
+        *,
+        title: str | None = None,
+        description: str | None = None,
+        description_provided: bool = False,
+    ) -> Todo:
+        """Update one TODO and commit the transaction."""
+        logger.info(
+            "Updating TODO in TODO service",
+            todo_id=str(todo_id),
+        )
+        try:
+            todo = self.repository.get_by_id(todo_id)
+            if todo is None:
+                raise NotFoundError("TODO not found")
+            updated_todo = self.repository.update(
+                todo,
+                title=title,
+                description=description,
+                description_provided=description_provided,
+            )
+            self.session.commit()
+            logger.info("TODO updated successfully", todo_id=str(updated_todo.id))
+            return updated_todo
+        except Exception:
+            self.session.rollback()
+            raise
+
     def list_todos(
         self,
         done: bool | None = None,
