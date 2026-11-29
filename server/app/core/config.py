@@ -2,6 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
@@ -18,8 +19,17 @@ class Settings(BaseSettings):
     app_description: str = "REST API for TODO management"
     app_version: str = "0.1.0"
     app_env: Literal["development", "testing", "production"] = "development"
+    database_url: SecretStr
+
+    @field_validator("database_url")
+    @classmethod
+    def validate_database_url(cls, value: SecretStr) -> SecretStr:
+        if not value.get_secret_value().startswith("postgresql+psycopg://"):
+            raise ValueError("DATABASE_URL must use the postgresql+psycopg:// scheme")
+        return value
 
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    # Pydantic Settings populates required fields from environment sources.
+    return Settings()  # type: ignore[call-arg]

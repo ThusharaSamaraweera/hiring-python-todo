@@ -5,7 +5,9 @@ description = "REST API for TODO management"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "fastapi>=0.165.0",
+    "psycopg[binary]>=3.3.9",
     "pydantic-settings>=2.16.3",
+    "sqlalchemy>=2.1.9",
     "uvicorn[standard]>=0.55.0",
 ]
 
