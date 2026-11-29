@@ -1,0 +1,52 @@
+[project]
+name = "todo-api"
+version = "0.1.0"
+description = "REST API for TODO management"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi>=0.165.0",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E4",   # pycodestyle syntax errors
+    "E7",   # pycodestyle statement errors
+    "E9",   # pycodestyle runtime errors
+    "F",    # Pyflakes undefined names and unused code
+    "B",    # flake8-bugbear likely bugs and design hazards
+    "UP",   # pyupgrade modern Python syntax
+    "N",    # pep8-naming conventions
+    "S",    # flake8-bandit common security issues
+    "A",    # flake8-builtins shadowed builtins
+    "C4",   # flake8-comprehensions unnecessary comprehension complexity
+    "SIM",  # flake8-simplify avoidable code complexity
+    "E501", # line length violations
+    "I",    # isort import grouping and ordering
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+show_error_codes = true
+pretty = true
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "ruff>=0.17.6",
+]
