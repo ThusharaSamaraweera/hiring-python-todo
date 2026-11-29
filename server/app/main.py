@@ -1,7 +1,36 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
+from sqlalchemy import Engine, text
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
+from app.db.session import engine
 from app.routers.health import router as health_router
+
+
+def verify_database_connection(database_engine: Engine) -> None:
+    """Execute the startup database connectivity check."""
+    with database_engine.connect() as connection:
+        connection.execute(text("SELECT 1")).scalar_one()
+
+
+@asynccontextmanager
+async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+    """Verify database access at startup and release the engine at shutdown."""
+    del application
+    try:
+        try:
+            await run_in_threadpool(verify_database_connection, engine)
+        except SQLAlchemyError:
+            raise RuntimeError(
+                "Database connectivity check failed during application startup."
+            ) from None
+        yield
+    finally:
+        await run_in_threadpool(engine.dispose)
 
 
 def create_app() -> FastAPI:
@@ -10,6 +39,7 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         description=settings.app_description,
         version=settings.app_version,
+        lifespan=lifespan,
     )
     application.include_router(health_router)
     return application
