@@ -85,7 +85,7 @@ def db_session(test_engine: Engine) -> Generator[Session]:
 @pytest.fixture
 def client(test_engine: Engine, db_session: Session) -> Generator[TestClient]:
     from app.db.session import get_db_session
-    from app.main import create_app
+    from app.main import compose_application, create_app
 
     application: FastAPI = create_app()
     application.state.database_engine = test_engine
@@ -94,7 +94,7 @@ def client(test_engine: Engine, db_session: Session) -> Generator[TestClient]:
         yield db_session
 
     application.dependency_overrides[get_db_session] = override_db_session
-    with TestClient(application) as test_client:
+    with TestClient(compose_application(application)) as test_client:
         yield test_client
     application.dependency_overrides.clear()
 
@@ -102,7 +102,7 @@ def client(test_engine: Engine, db_session: Session) -> Generator[TestClient]:
 @pytest.fixture
 def client_no_raise(test_engine: Engine, db_session: Session) -> Generator[TestClient]:
     from app.db.session import get_db_session
-    from app.main import create_app
+    from app.main import compose_application, create_app
 
     application: FastAPI = create_app()
     application.state.database_engine = test_engine
@@ -111,7 +111,10 @@ def client_no_raise(test_engine: Engine, db_session: Session) -> Generator[TestC
         yield db_session
 
     application.dependency_overrides[get_db_session] = override_db_session
-    with TestClient(application, raise_server_exceptions=False) as test_client:
+    with TestClient(
+        compose_application(application),
+        raise_server_exceptions=False,
+    ) as test_client:
         yield test_client
     application.dependency_overrides.clear()
 
@@ -121,7 +124,7 @@ def client_http_exception(test_engine: Engine) -> Generator[TestClient]:
     from fastapi import HTTPException
 
     from app.dependencies import get_todo_service
-    from app.main import create_app
+    from app.main import compose_application, create_app
     from app.services.todo import TodoService
 
     application: FastAPI = create_app()
@@ -135,6 +138,6 @@ def client_http_exception(test_engine: Engine) -> Generator[TestClient]:
         )
 
     application.dependency_overrides[get_todo_service] = raise_http_exception
-    with TestClient(application) as test_client:
+    with TestClient(compose_application(application)) as test_client:
         yield test_client
     application.dependency_overrides.clear()

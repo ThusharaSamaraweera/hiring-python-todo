@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     app_description: str = "REST API for TODO management"
     app_version: str = "0.1.0"
     app_env: Literal["development", "testing", "production"] = "development"
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     database_url: SecretStr
 
     @field_validator("database_url")

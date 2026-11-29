@@ -1,3 +1,4 @@
+import structlog
 from fastapi import APIRouter, status
 
 from app.dependencies import TodoServiceDependency
@@ -5,6 +6,7 @@ from app.schemas.error import ApiResponse, ErrorResponse
 from app.schemas.todo import TodoCreate, TodoResponse
 
 router = APIRouter(prefix="/api/todos", tags=["todos"])
+logger = structlog.get_logger(__name__)
 
 
 @router.post(
@@ -21,6 +23,7 @@ def create_todo(
     service: TodoServiceDependency,
 ) -> ApiResponse[TodoResponse]:
     """Create a TODO item."""
+    logger.info("Creating TODO in TODO router")
     todo = service.create_todo(data)
     return ApiResponse(
         statusCode=status.HTTP_201_CREATED,

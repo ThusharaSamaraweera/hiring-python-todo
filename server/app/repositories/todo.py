@@ -1,7 +1,10 @@
+import structlog
 from sqlalchemy.orm import Session
 
 from app.models.todo import Todo
 from app.schemas.todo import TodoCreate
+
+logger = structlog.get_logger(__name__)
 
 
 class TodoRepository:
@@ -12,6 +15,7 @@ class TodoRepository:
 
     def create(self, data: TodoCreate) -> Todo:
         """Create and flush one TODO entity."""
+        logger.info("Creating TODO in TODO repository")
         todo = Todo(title=data.title, description=data.description)
         self.session.add(todo)
         self.session.flush()
