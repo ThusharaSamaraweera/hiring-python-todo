@@ -1,4 +1,7 @@
+import { useState } from 'react'
+
 import { Button } from '../../components/Button'
+import { Modal } from '../../components/Modal'
 import type { Todo } from '../../types'
 import { formatCreatedAt } from '../../utils/date'
 
@@ -9,6 +12,8 @@ interface TodoItemProps {
 }
 
 export function TodoItem({ todo, isUpdatingTodoStatus, onTodoStatusChange }: TodoItemProps) {
+  const [isViewing, setIsViewing] = useState(false)
+
   return (
     <article className="border-b border-stone-200 py-5 last:border-0">
       <div className="flex items-start gap-3">
@@ -37,28 +42,37 @@ export function TodoItem({ todo, isUpdatingTodoStatus, onTodoStatusChange }: Tod
             </svg>
           )}
         </Button>
-        <div className="min-w-0">
-          <h3
-            className={`text-sm font-semibold ${
+        <Button
+          type="button"
+          variant="ghost"
+          className="min-w-0 flex-1 text-left"
+          onClick={() => setIsViewing(true)}
+        >
+          <span
+            className={`block text-sm font-semibold ${
               todo.done ? 'text-stone-400 line-through' : 'text-stone-900'
             }`}
           >
             {todo.title}
-          </h3>
+          </span>
           {todo.description && (
-            <p
+            <span
               className={`mt-1 line-clamp-2 text-sm leading-5 text-stone-500 ${
                 todo.done ? 'line-through' : ''
               }`}
             >
               {todo.description}
-            </p>
+            </span>
           )}
-          <time className="mt-2 block text-xs text-stone-400" dateTime={todo.created_at}>
-            Created {formatCreatedAt(todo.created_at)}
-          </time>
-        </div>
+        </Button>
       </div>
+
+      <Modal open={isViewing} title={todo.title} onClose={() => setIsViewing(false)}>
+        <p className="whitespace-pre-wrap text-sm leading-6 text-stone-600">
+          {todo.description || 'No description added.'}
+        </p>
+        <p className="mt-5 text-xs text-stone-400">Created {formatCreatedAt(todo.created_at)}</p>
+      </Modal>
     </article>
   )
 }
