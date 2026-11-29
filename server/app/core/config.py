@@ -29,6 +29,18 @@ class Settings(BaseSettings):
         return value
 
 
+class TestSettings(BaseSettings):
+    """Load the explicitly configured isolated integration-test database URL."""
+
+    model_config = SettingsConfigDict(
+        env_file=ROOT_ENV_FILE,
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    test_database_url: SecretStr | None = None
+
+
 @lru_cache
 def get_settings() -> Settings:
     # Pydantic Settings populates required fields from environment sources.

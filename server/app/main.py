@@ -9,6 +9,7 @@ from starlette.concurrency import run_in_threadpool
 from app.core.config import get_settings
 from app.db.session import engine
 from app.routers.health import router as health_router
+from app.routers.todos import router as todos_router
 
 
 def verify_database_connection(database_engine: Engine) -> None:
@@ -20,17 +21,17 @@ def verify_database_connection(database_engine: Engine) -> None:
 @asynccontextmanager
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     """Verify database access at startup and release the engine at shutdown."""
-    del application
+    database_engine = getattr(application.state, "database_engine", engine)
     try:
         try:
-            await run_in_threadpool(verify_database_connection, engine)
+            await run_in_threadpool(verify_database_connection, database_engine)
         except SQLAlchemyError:
             raise RuntimeError(
                 "Database connectivity check failed during application startup."
             ) from None
         yield
     finally:
-        await run_in_threadpool(engine.dispose)
+        await run_in_threadpool(database_engine.dispose)
 
 
 def create_app() -> FastAPI:
@@ -42,6 +43,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     application.include_router(health_router)
+    application.include_router(todos_router)
     return application
 
 
