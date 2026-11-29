@@ -46,6 +46,7 @@ def _configure_test_environment() -> str:
 
     os.environ["APP_ENV"] = "testing"
     os.environ["DATABASE_URL"] = test_database_url
+    os.environ["CORS_ALLOWED_ORIGINS"] = '["http://localhost:5173"]'
     return test_database_url
 
 

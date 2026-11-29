@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 import structlog
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
@@ -13,6 +14,7 @@ from app.core.exception_handlers import register_exception_handlers
 from app.core.logging import configure_logging
 from app.db.session import engine
 from app.middleware.request_logging import RequestLoggingMiddleware
+from app.middleware.security_headers import SecurityHeadersMiddleware
 from app.routers.health import router as health_router
 from app.routers.todos import router as todos_router
 
@@ -69,8 +71,19 @@ def create_app() -> FastAPI:
 
 
 def compose_application(application: FastAPI) -> ASGIApp:
-    """Wrap a configured FastAPI instance with request correlation middleware."""
-    return RequestLoggingMiddleware(application)
+    """Wrap a configured FastAPI instance with the approved ASGI middleware."""
+    settings = get_settings()
+    cors_application = CORSMiddleware(
+        application,
+        allow_origins=settings.cors_allowed_origins,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "X-Request-ID"],
+        expose_headers=["X-Request-ID"],
+        allow_credentials=False,
+        max_age=600,
+    )
+    security_application = SecurityHeadersMiddleware(cors_application)
+    return RequestLoggingMiddleware(security_application)
 
 
 app = compose_application(create_app())
