@@ -3,6 +3,7 @@ import { ValidationError } from 'yup'
 import * as yup from 'yup'
 
 import { Button } from '../../components/Button'
+import type { CreateTodoInput } from '../../types'
 
 export const todoFormSchema = yup.object({
   title: yup
@@ -17,7 +18,15 @@ export const todoFormSchema = yup.object({
 
 type FormErrors = Partial<Record<'title' | 'description', string>>
 
-export function TodoForm() {
+interface TodoFormProps {
+  isCreatingTodo?: boolean
+  onCreateTodo?: (input: CreateTodoInput) => Promise<unknown>
+}
+
+export function TodoForm({
+  isCreatingTodo = false,
+  onCreateTodo,
+}: TodoFormProps) {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [errors, setErrors] = useState<FormErrors>({})
@@ -48,8 +57,16 @@ export function TodoForm() {
         { abortEarly: false },
       )
 
-      setTitle(values.title)
       setErrors({})
+      await onCreateTodo?.({
+        title: values.title,
+        ...(values.description ? { description: values.description } : {}),
+      })
+
+      if (onCreateTodo) {
+        setTitle('')
+        setDescription('')
+      }
     } catch (error) {
       if (error instanceof ValidationError) {
         setErrors(
@@ -125,7 +142,10 @@ export function TodoForm() {
           )}
         </div>
 
-        <Button type="submit" disabled={Object.keys(errors).length > 0}>
+        <Button
+          type="submit"
+          disabled={isCreatingTodo || Object.keys(errors).length > 0}
+        >
           <svg
             aria-hidden="true"
             className="mr-1 inline-block size-4 text-lime-200"
@@ -136,7 +156,7 @@ export function TodoForm() {
           >
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
           </svg>
-          Add task
+          {isCreatingTodo ? 'Adding...' : 'Add task'}
         </Button>
       </div>
     </form>
