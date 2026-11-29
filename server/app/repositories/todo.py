@@ -1,3 +1,5 @@
+from uuid import UUID
+
 import structlog
 from sqlalchemy.orm import Session
 
@@ -21,3 +23,11 @@ class TodoRepository:
         self.session.flush()
         self.session.refresh(todo)
         return todo
+
+    def get_by_id(self, todo_id: UUID) -> Todo | None:
+        """Return one TODO by primary key without changing the transaction."""
+        logger.info(
+            "Getting TODO by ID in TODO repository",
+            todo_id=str(todo_id),
+        )
+        return self.session.get(Todo, todo_id)
