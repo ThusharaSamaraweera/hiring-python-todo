@@ -2,17 +2,27 @@ import { useState } from 'react'
 
 import { Button } from '../../components/Button'
 import { Modal } from '../../components/Modal'
-import type { Todo } from '../../types'
+import type { Todo, UpdateTodoInput } from '../../types'
 import { formatCreatedAt } from '../../utils/date'
+import { EditTodoModal } from './EditTodoModal'
 
 interface TodoItemProps {
   todo: Todo
   isUpdatingTodoStatus: boolean
   onTodoStatusChange: (todoId: string, nextDone: boolean) => void
+  isUpdatingTodo: boolean
+  onUpdateTodo: (todoId: string, input: UpdateTodoInput) => Promise<unknown>
 }
 
-export function TodoItem({ todo, isUpdatingTodoStatus, onTodoStatusChange }: TodoItemProps) {
+export function TodoItem({
+  todo,
+  isUpdatingTodoStatus,
+  onTodoStatusChange,
+  isUpdatingTodo,
+  onUpdateTodo,
+}: TodoItemProps) {
   const [isViewing, setIsViewing] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
 
   return (
     <article className="border-b border-stone-200 py-5 last:border-0">
@@ -72,7 +82,29 @@ export function TodoItem({ todo, isUpdatingTodoStatus, onTodoStatusChange }: Tod
           {todo.description || 'No description added.'}
         </p>
         <p className="mt-5 text-xs text-stone-400">Created {formatCreatedAt(todo.created_at)}</p>
+        <div className="mt-8 flex justify-end border-t border-stone-100 pt-4">
+          <Button
+            type="button"
+            onClick={() => {
+              setIsViewing(false)
+              setIsEditing(true)
+            }}
+          >
+            Edit task
+          </Button>
+        </div>
       </Modal>
+
+      <EditTodoModal
+        todo={todo}
+        open={isEditing}
+        isUpdatingTodo={isUpdatingTodo}
+        onClose={() => setIsEditing(false)}
+        onSaveTodo={async (input) => {
+          await onUpdateTodo(todo.id, input)
+          setIsEditing(false)
+        }}
+      />
     </article>
   )
 }

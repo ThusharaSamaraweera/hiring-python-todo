@@ -9,6 +9,7 @@ import type {
   PaginatedTodos,
   Todo,
   TodoQuery,
+  UpdateTodoInput,
 } from '../types'
 
 export class ApiError extends Error {
@@ -82,6 +83,10 @@ export function createTodo(input: CreateTodoInput): Promise<Todo> {
 
 export function updateTodoStatus(todoId: string): Promise<Todo> {
   return request<Todo>(`/todos/${todoId}/done`, { method: 'PATCH' })
+}
+
+export function updateTodo(todoId: string, input: UpdateTodoInput): Promise<Todo> {
+  return request<Todo>(`/todos/${todoId}`, { method: 'PUT', data: input })
 }
 
 export function fetchTodos(query: TodoQuery): Promise<PaginatedTodos> {

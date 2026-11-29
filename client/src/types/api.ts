@@ -33,6 +33,11 @@ export interface CreateTodoInput {
   description?: string
 }
 
+export interface UpdateTodoInput {
+  title?: string
+  description?: string | null
+}
+
 export interface PaginatedTodos {
   items: Todo[]
   pagination: {

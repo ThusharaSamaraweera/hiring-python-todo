@@ -6,5 +6,6 @@ export type {
   PaginatedTodos,
   Todo,
   TodoQuery,
+  UpdateTodoInput,
   ValidationFieldError,
 } from './api'
