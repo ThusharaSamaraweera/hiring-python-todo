@@ -97,3 +97,44 @@ def client(test_engine: Engine, db_session: Session) -> Generator[TestClient]:
     with TestClient(application) as test_client:
         yield test_client
     application.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client_no_raise(test_engine: Engine, db_session: Session) -> Generator[TestClient]:
+    from app.db.session import get_db_session
+    from app.main import create_app
+
+    application: FastAPI = create_app()
+    application.state.database_engine = test_engine
+
+    def override_db_session() -> Generator[Session]:
+        yield db_session
+
+    application.dependency_overrides[get_db_session] = override_db_session
+    with TestClient(application, raise_server_exceptions=False) as test_client:
+        yield test_client
+    application.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client_http_exception(test_engine: Engine) -> Generator[TestClient]:
+    from fastapi import HTTPException
+
+    from app.dependencies import get_todo_service
+    from app.main import create_app
+    from app.services.todo import TodoService
+
+    application: FastAPI = create_app()
+    application.state.database_engine = test_engine
+
+    def raise_http_exception() -> TodoService:
+        raise HTTPException(
+            status_code=418,
+            detail={"internal": "sensitive detail"},
+            headers={"X-Test-Header": "preserved"},
+        )
+
+    application.dependency_overrides[get_todo_service] = raise_http_exception
+    with TestClient(application) as test_client:
+        yield test_client
+    application.dependency_overrides.clear()

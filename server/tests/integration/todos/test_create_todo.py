@@ -1,11 +1,14 @@
 from datetime import datetime, timedelta
 from uuid import UUID
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
 from app.models.todo import Todo
+from app.repositories.todo import TodoRepository
+from app.schemas.todo import TodoCreate
 
 
 def test_create_todo_returns_and_persists_todo(
@@ -68,5 +71,44 @@ def test_invalid_create_request_returns_validation_error_without_persisting(
 
     after_count = db_session.query(Todo).count()
     assert response.status_code == 422
-    assert response.json()["detail"]
+    body = response.json()
+    assert body["status"] == "error"
+    assert body["statusCode"] == 422
+    assert body["message"] == "Request validation failed"
+    assert body["errorCode"] == "422"
+    assert body["isCustomError"] is False
+    assert body["errors"][0]["field"] == "title"
+    assert body["errors"][0]["message"]
     assert after_count == before_count
+
+
+def test_failed_creation_rolls_back_database_changes(
+    client_no_raise: TestClient,
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    title = "Rollback verification"
+    flushed_id: dict[str, UUID] = {}
+
+    def fail_after_flush(self: TodoRepository, data: TodoCreate) -> Todo:
+        todo = Todo(title=data.title, description=data.description)
+        self.session.add(todo)
+        self.session.flush()
+        flushed_id["value"] = todo.id
+        raise RuntimeError("forced creation failure")
+
+    monkeypatch.setattr(TodoRepository, "create", fail_after_flush)
+
+    response = client_no_raise.post("/api/todos", json={"title": title})
+
+    assert response.status_code == 500
+    assert response.json() == {
+        "status": "error",
+        "statusCode": 500,
+        "message": "Internal server error",
+        "errorCode": "500",
+        "isCustomError": False,
+    }
+    assert "forced creation failure" not in response.text
+    assert "value" in flushed_id
+    assert db_session.query(Todo).filter(Todo.title == title).count() == 0

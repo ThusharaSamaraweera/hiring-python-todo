@@ -1,7 +1,7 @@
 from fastapi import APIRouter, status
 
 from app.dependencies import TodoServiceDependency
-from app.schemas.error import ApiResponse
+from app.schemas.error import ApiResponse, ErrorResponse
 from app.schemas.todo import TodoCreate, TodoResponse
 
 router = APIRouter(prefix="/api/todos", tags=["todos"])
@@ -11,6 +11,10 @@ router = APIRouter(prefix="/api/todos", tags=["todos"])
     "",
     response_model=ApiResponse[TodoResponse],
     status_code=status.HTTP_201_CREATED,
+    responses={
+        422: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+    },
 )
 def create_todo(
     data: TodoCreate,

@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
+from app.core.exception_handlers import register_exception_handlers
 from app.db.session import engine
 from app.routers.health import router as health_router
 from app.routers.todos import router as todos_router
@@ -42,6 +43,7 @@ def create_app() -> FastAPI:
         version=settings.app_version,
         lifespan=lifespan,
     )
+    register_exception_handlers(application)
     application.include_router(health_router)
     application.include_router(todos_router)
     return application
