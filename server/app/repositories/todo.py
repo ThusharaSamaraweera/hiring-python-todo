@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 import structlog
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, func, not_, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.types import TodoSort
@@ -56,6 +56,23 @@ class TodoRepository:
         self.session.flush()
         self.session.refresh(todo)
         return todo
+
+    def toggle_todo(self, todo_id: UUID) -> Todo | None:
+        """Atomically toggle completion and return the updated TODO."""
+        logger.info(
+            "Toggling TODO completion in TODO repository",
+            todo_id=str(todo_id),
+        )
+        statement = (
+            update(Todo)
+            .where(Todo.id == todo_id)
+            .values(
+                done=not_(Todo.done),
+                updated_at=datetime.now(UTC),
+            )
+            .returning(Todo)
+        )
+        return self.session.execute(statement).scalar_one_or_none()
 
     def list_todos(
         self,

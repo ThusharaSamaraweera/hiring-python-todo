@@ -99,3 +99,15 @@ def test_openapi_documents_create_error_responses(client: TestClient) -> None:
     assert responses["500"]["content"]["application/json"]["schema"]["$ref"].endswith(
         "/ErrorResponse"
     )
+
+
+def test_openapi_documents_toggle_endpoint(client: TestClient) -> None:
+    operation = client.get("/openapi.json").json()["paths"]["/api/todos/{todo_id}/done"]["patch"]
+    assert operation["responses"]["200"]["content"]["application/json"]["schema"]["$ref"].endswith(
+        "/ApiResponse_TodoResponse_"
+    )
+    for status_code in ("404", "422", "500"):
+        assert operation["responses"][status_code]["content"]["application/json"]["schema"][
+            "$ref"
+        ].endswith("/ErrorResponse")
+    assert "requestBody" not in operation

@@ -72,6 +72,26 @@ class TodoService:
             self.session.rollback()
             raise
 
+    def toggle_todo(self, todo_id: UUID) -> Todo:
+        """Atomically toggle one TODO's completion status and commit it."""
+        logger.info(
+            "Toggling TODO completion in TODO service",
+            todo_id=str(todo_id),
+        )
+        try:
+            todo = self.repository.toggle_todo(todo_id)
+            if todo is None:
+                raise NotFoundError("TODO not found")
+            self.session.commit()
+            logger.info(
+                "TODO completion toggled successfully",
+                todo_id=str(todo.id),
+            )
+            return todo
+        except Exception:
+            self.session.rollback()
+            raise
+
     def list_todos(
         self,
         done: bool | None = None,

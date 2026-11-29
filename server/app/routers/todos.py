@@ -141,3 +141,29 @@ def update_todo(
         statusCode=status.HTTP_200_OK,
         data=TodoResponse.model_validate(todo),
     )
+
+
+@router.patch(
+    "/{todo_id}/done",
+    response_model=ApiResponse[TodoResponse],
+    status_code=status.HTTP_200_OK,
+    responses={
+        404: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+    },
+)
+def toggle_todo_done(
+    todo_id: UUID,
+    service: TodoServiceDependency,
+) -> ApiResponse[TodoResponse]:
+    """Toggle the completion status of a TODO."""
+    logger.info(
+        "Toggling TODO completion in TODO router",
+        todo_id=str(todo_id),
+    )
+    todo = service.toggle_todo(todo_id)
+    return ApiResponse(
+        statusCode=status.HTTP_200_OK,
+        data=TodoResponse.model_validate(todo),
+    )
