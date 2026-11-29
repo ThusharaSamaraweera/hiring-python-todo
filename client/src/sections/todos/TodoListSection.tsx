@@ -9,6 +9,8 @@ interface TodoListSectionProps {
   isFetchingTodos: boolean
   hasTodoLoadError: boolean
   onTodoQueryChange: (query: TodoQuery) => void
+  isUpdatingTodoStatus: boolean
+  onTodoStatusChange: (todoId: string, nextDone: boolean) => void
 }
 
 export function TodoListSection({
@@ -18,6 +20,8 @@ export function TodoListSection({
   isFetchingTodos,
   hasTodoLoadError,
   onTodoQueryChange,
+  isUpdatingTodoStatus,
+  onTodoStatusChange,
 }: TodoListSectionProps) {
   const todos = todosPage?.items ?? []
 
@@ -43,7 +47,14 @@ export function TodoListSection({
           {getEmptyMessage(todoQuery)}
         </p>
       ) : (
-        todos.map((todo) => <TodoItem key={todo.id} todo={todo} />)
+        todos.map((todo) => (
+          <TodoItem
+            key={todo.id}
+            todo={todo}
+            isUpdatingTodoStatus={isUpdatingTodoStatus}
+            onTodoStatusChange={onTodoStatusChange}
+          />
+        ))
       )}
 
       {todosPage && todosPage.pagination.totalPages > 1 && (

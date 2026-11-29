@@ -80,6 +80,10 @@ export function createTodo(input: CreateTodoInput): Promise<Todo> {
   })
 }
 
+export function updateTodoStatus(todoId: string): Promise<Todo> {
+  return request<Todo>(`/todos/${todoId}/done`, { method: 'PATCH' })
+}
+
 export function fetchTodos(query: TodoQuery): Promise<PaginatedTodos> {
   const done =
     query.status === TodoStatus.ALL

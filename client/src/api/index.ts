@@ -1,2 +1,2 @@
 export { apiClient } from './client'
-export { ApiError, createTodo, fetchTodos } from './todoApi'
+export { ApiError, createTodo, fetchTodos, updateTodoStatus } from './todoApi'
