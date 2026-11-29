@@ -89,6 +89,15 @@ export function updateTodo(todoId: string, input: UpdateTodoInput): Promise<Todo
   return request<Todo>(`/todos/${todoId}`, { method: 'PUT', data: input })
 }
 
+export function deleteTodo(todoId: string): Promise<void> {
+  return apiClient
+    .delete<void>(`/todos/${todoId}`)
+    .then(() => undefined)
+    .catch((error: unknown) => {
+      throw normalizeApiError(error)
+    })
+}
+
 export function fetchTodos(query: TodoQuery): Promise<PaginatedTodos> {
   const done =
     query.status === TodoStatus.ALL
