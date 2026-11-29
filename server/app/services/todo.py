@@ -4,6 +4,7 @@ import structlog
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import NotFoundError
+from app.core.types import TodoSort
 from app.models.todo import Todo
 from app.repositories.todo import TodoRepository
 from app.schemas.todo import TodoCreate
@@ -40,3 +41,28 @@ class TodoService:
         if todo is None:
             raise NotFoundError("TODO not found")
         return todo
+
+    def list_todos(
+        self,
+        done: bool | None = None,
+        page: int = 1,
+        limit: int = 10,
+        sort: TodoSort = "newest",
+        search: str | None = None,
+    ) -> tuple[list[Todo], int]:
+        """Return one TODO page and its filtered total."""
+        logger.info(
+            "Listing TODOs in TODO service",
+            done=done,
+            page=page,
+            limit=limit,
+            sort=sort,
+            has_search=search is not None,
+        )
+        return self.repository.list_todos(
+            done=done,
+            page=page,
+            limit=limit,
+            sort=sort,
+            search=search,
+        )

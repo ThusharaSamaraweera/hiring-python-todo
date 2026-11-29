@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.schemas.todo import TodoCreate
+from app.schemas.todo import TodoCreate, TodoListQuery
 
 
 def test_valid_todo_create_is_accepted() -> None:
@@ -71,3 +71,20 @@ def test_one_thousand_character_description_is_accepted() -> None:
 def test_description_over_one_thousand_characters_is_rejected() -> None:
     with pytest.raises(ValidationError):
         TodoCreate(title="Buy milk", description="x" * 1001)
+
+
+@pytest.mark.parametrize(
+    ("search", "expected"),
+    [
+        (None, None),
+        ("", None),
+        ("   ", None),
+        ("  Team Meeting  ", "Team Meeting"),
+        ("  Team   Meeting  ", "Team   Meeting"),
+        ("  ROADMAP  ", "ROADMAP"),
+    ],
+)
+def test_list_search_is_normalized(search: str | None, expected: str | None) -> None:
+    query = TodoListQuery(search=search)
+
+    assert query.search == expected

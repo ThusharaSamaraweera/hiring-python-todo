@@ -3,6 +3,9 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.types import TodoSort
+from app.schemas.pagination import PaginationMetadata
+
 
 class TodoCreate(BaseModel):
     """Validated input for creating a TODO."""
@@ -28,3 +31,31 @@ class TodoResponse(BaseModel):
     done: bool
     created_at: datetime
     updated_at: datetime
+
+
+class TodoListQuery(BaseModel):
+    """Validated query parameters for listing TODOs."""
+
+    done: bool | None = None
+    page: int = Field(default=1, ge=1)
+    limit: int = Field(default=10, ge=1, le=100)
+    sort: TodoSort = "newest"
+    search: str | None = Field(
+        default=None,
+        description="Case-insensitive substring search across title and description.",
+    )
+
+    @field_validator("search")
+    @classmethod
+    def normalize_search(cls, value: str | None) -> str | None:
+        """Trim search text and treat empty values as no filter."""
+        if value is None:
+            return None
+        return value.strip() or None
+
+
+class TodoListResponse(BaseModel):
+    """Serialized paginated TODO collection response."""
+
+    items: list[TodoResponse]
+    pagination: PaginationMetadata

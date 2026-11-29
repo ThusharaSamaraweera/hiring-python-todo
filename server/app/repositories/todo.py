@@ -1,8 +1,10 @@
 from uuid import UUID
 
 import structlog
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.types import TodoSort
 from app.models.todo import Todo
 from app.schemas.todo import TodoCreate
 
@@ -31,3 +33,44 @@ class TodoRepository:
             todo_id=str(todo_id),
         )
         return self.session.get(Todo, todo_id)
+
+    def list_todos(
+        self,
+        done: bool | None = None,
+        page: int = 1,
+        limit: int = 10,
+        sort: TodoSort = "newest",
+        search: str | None = None,
+    ) -> tuple[list[Todo], int]:
+        """Return one TODO page and its filtered total."""
+        logger.info(
+            "Listing TODOs in TODO repository",
+            done=done,
+            page=page,
+            limit=limit,
+            sort=sort,
+            has_search=search is not None,
+        )
+        filters: list[ColumnElement[bool]] = []
+        if done is not None:
+            filters.append(Todo.done == done)
+        if search is not None:
+            filters.append(
+                or_(
+                    Todo.title.icontains(search, autoescape=True),
+                    Todo.description.icontains(search, autoescape=True),
+                ),
+            )
+
+        count_statement = select(func.count()).select_from(Todo).where(*filters)
+        total_items = self.session.execute(count_statement).scalar_one()
+
+        ordering = {
+            "newest": Todo.created_at.desc(),
+            "oldest": Todo.created_at.asc(),
+            "recentlyModified": Todo.updated_at.desc(),
+        }[sort]
+        offset = (page - 1) * limit
+        statement = select(Todo).where(*filters).order_by(ordering).offset(offset).limit(limit)
+        items = list(self.session.scalars(statement).all())
+        return items, total_items
