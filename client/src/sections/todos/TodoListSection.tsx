@@ -1,4 +1,5 @@
 import { TodoStatus, type PaginatedTodos, type TodoQuery } from '../../types'
+import { Button } from '../../components/Button'
 import { TodoItem } from './TodoItem'
 
 interface TodoListSectionProps {
@@ -7,6 +8,7 @@ interface TodoListSectionProps {
   isLoadingTodos: boolean
   isFetchingTodos: boolean
   hasTodoLoadError: boolean
+  onTodoQueryChange: (query: TodoQuery) => void
 }
 
 export function TodoListSection({
@@ -15,15 +17,19 @@ export function TodoListSection({
   isLoadingTodos,
   isFetchingTodos,
   hasTodoLoadError,
+  onTodoQueryChange,
 }: TodoListSectionProps) {
   const todos = todosPage?.items ?? []
 
   return (
     <section className="relative mt-6 rounded-2xl border border-stone-200 bg-white px-5 py-2 shadow-sm sm:px-6">
       <div className="border-b border-stone-100 py-4">
-        <h2 className="text-base font-semibold capitalize text-stone-900">
-          {todoQuery.status === TodoStatus.ALL ? 'All tasks' : `${todoQuery.status} tasks`}
-        </h2>
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-base font-semibold capitalize text-stone-900">
+            {todoQuery.status === TodoStatus.ALL ? 'All tasks' : `${todoQuery.status} tasks`}
+          </h2>
+          <span className="text-xs text-stone-400">{todosPage?.pagination.totalItems ?? 0} total</span>
+        </div>
       </div>
 
       {isLoadingTodos ? (
@@ -38,6 +44,33 @@ export function TodoListSection({
         </p>
       ) : (
         todos.map((todo) => <TodoItem key={todo.id} todo={todo} />)
+      )}
+
+      {todosPage && todosPage.pagination.totalPages > 1 && (
+        <nav
+          className="flex items-center justify-center gap-4 py-5 text-xs text-stone-500"
+          aria-label="Task pages"
+        >
+          <Button
+            type="button"
+            variant="outline"
+            disabled={todoQuery.page === 1}
+            onClick={() => onTodoQueryChange({ ...todoQuery, page: todoQuery.page - 1 })}
+          >
+            Previous
+          </Button>
+          <span>
+            Page {todoQuery.page} of {todosPage.pagination.totalPages}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={todoQuery.page === todosPage.pagination.totalPages}
+            onClick={() => onTodoQueryChange({ ...todoQuery, page: todoQuery.page + 1 })}
+          >
+            Next
+          </Button>
+        </nav>
       )}
 
       {isFetchingTodos && !isLoadingTodos && (

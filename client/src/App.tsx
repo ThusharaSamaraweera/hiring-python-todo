@@ -29,6 +29,7 @@ function App() {
         isLoadingTodos={isLoadingTodos}
         isFetchingTodos={isFetchingTodos}
         hasTodoLoadError={hasTodoLoadError}
+        onTodoQueryChange={setTodoQuery}
       />
     </main>
   )

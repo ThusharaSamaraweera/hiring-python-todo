@@ -19,7 +19,7 @@ export function TodoToolbar({ todoQuery, onTodoQueryChange }: TodoToolbarProps) 
     if (searchText === todoQuery.search) return
 
     const timeoutId = window.setTimeout(() => {
-      onTodoQueryChange({ ...todoQuery, search: searchText })
+      onTodoQueryChange({ ...todoQuery, search: searchText, page: 1 })
     }, SEARCH_DEBOUNCE_MS)
 
     return () => window.clearTimeout(timeoutId)

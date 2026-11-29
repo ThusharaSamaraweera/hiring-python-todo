@@ -90,7 +90,10 @@ export function fetchTodos(query: TodoQuery): Promise<PaginatedTodos> {
 
   return request<PaginatedTodos>('/todos', {
     params: {
-      ...(done === undefined ? {} : { done }),
+      page: query.page,
+      limit: query.limit,
+      done,
+      sort: query.sort,
       ...(search ? { search } : {}),
     },
   })
