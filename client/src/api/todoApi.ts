@@ -1,7 +1,13 @@
 import axios, { type AxiosRequestConfig } from 'axios'
 
 import { apiClient } from './client'
-import type { ApiErrorResponse, ApiResponse, CreateTodoInput, Todo } from '../types'
+import type {
+  ApiErrorResponse,
+  ApiResponse,
+  CreateTodoInput,
+  PaginatedTodos,
+  Todo,
+} from '../types'
 
 export class ApiError extends Error {
   readonly statusCode: number
@@ -70,4 +76,8 @@ export function createTodo(input: CreateTodoInput): Promise<Todo> {
     method: 'POST',
     data: input,
   })
+}
+
+export function fetchTodos(): Promise<PaginatedTodos> {
+  return request<PaginatedTodos>('/todos')
 }

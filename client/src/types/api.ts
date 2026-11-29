@@ -32,3 +32,13 @@ export interface CreateTodoInput {
   title: string
   description?: string
 }
+
+export interface PaginatedTodos {
+  items: Todo[]
+  pagination: {
+    page: number
+    limit: number
+    totalItems: number
+    totalPages: number
+  }
+}
