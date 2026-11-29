@@ -111,3 +111,13 @@ def test_openapi_documents_toggle_endpoint(client: TestClient) -> None:
             "$ref"
         ].endswith("/ErrorResponse")
     assert "requestBody" not in operation
+
+
+def test_openapi_documents_delete_endpoint(client: TestClient) -> None:
+    operation = client.get("/openapi.json").json()["paths"]["/api/todos/{todo_id}"]["delete"]
+    assert "requestBody" not in operation
+    assert "content" not in operation["responses"]["204"]
+    for status_code in ("404", "422", "500"):
+        assert operation["responses"][status_code]["content"]["application/json"]["schema"][
+            "$ref"
+        ].endswith("/ErrorResponse")

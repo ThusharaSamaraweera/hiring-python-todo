@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 import structlog
-from sqlalchemy import ColumnElement, func, not_, or_, select, update
+from sqlalchemy import ColumnElement, delete, func, not_, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.types import TodoSort
@@ -73,6 +73,16 @@ class TodoRepository:
             .returning(Todo)
         )
         return self.session.execute(statement).scalar_one_or_none()
+
+    def delete_todo(self, todo_id: UUID) -> bool:
+        """Delete one TODO without committing the transaction."""
+        logger.info(
+            "Deleting TODO in TODO repository",
+            todo_id=str(todo_id),
+        )
+        statement = delete(Todo).where(Todo.id == todo_id).returning(Todo.id)
+        deleted_id = self.session.execute(statement).scalar_one_or_none()
+        return deleted_id is not None
 
     def list_todos(
         self,

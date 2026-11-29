@@ -2,7 +2,7 @@ from typing import Annotated
 from uuid import UUID
 
 import structlog
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Query, Response, status
 
 from app.dependencies import TodoServiceDependency
 from app.schemas.error import ApiResponse, ErrorResponse
@@ -15,7 +15,14 @@ from app.schemas.todo import (
     TodoUpdate,
 )
 
-router = APIRouter(prefix="/api/todos", tags=["todos"])
+router = APIRouter(
+    prefix="/api/todos",
+    tags=["todos"],
+    responses={
+        422: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+    },
+)
 logger = structlog.get_logger(__name__)
 
 
@@ -23,10 +30,6 @@ logger = structlog.get_logger(__name__)
     "",
     response_model=ApiResponse[TodoResponse],
     status_code=status.HTTP_201_CREATED,
-    responses={
-        422: {"model": ErrorResponse},
-        500: {"model": ErrorResponse},
-    },
 )
 def create_todo(
     data: TodoCreate,
@@ -45,10 +48,6 @@ def create_todo(
     "",
     response_model=ApiResponse[TodoListResponse],
     status_code=status.HTTP_200_OK,
-    responses={
-        422: {"model": ErrorResponse},
-        500: {"model": ErrorResponse},
-    },
 )
 def list_todos(
     query: Annotated[TodoListQuery, Query()],
@@ -91,8 +90,6 @@ def list_todos(
     status_code=status.HTTP_200_OK,
     responses={
         404: {"model": ErrorResponse},
-        422: {"model": ErrorResponse},
-        500: {"model": ErrorResponse},
     },
 )
 def get_todo_by_id(
@@ -117,8 +114,6 @@ def get_todo_by_id(
     status_code=status.HTTP_200_OK,
     responses={
         404: {"model": ErrorResponse},
-        422: {"model": ErrorResponse},
-        500: {"model": ErrorResponse},
     },
 )
 def update_todo(
@@ -149,8 +144,6 @@ def update_todo(
     status_code=status.HTTP_200_OK,
     responses={
         404: {"model": ErrorResponse},
-        422: {"model": ErrorResponse},
-        500: {"model": ErrorResponse},
     },
 )
 def toggle_todo_done(
@@ -167,3 +160,27 @@ def toggle_todo_done(
         statusCode=status.HTTP_200_OK,
         data=TodoResponse.model_validate(todo),
     )
+
+
+@router.delete(
+    "/{todo_id}",
+    response_model=None,
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    responses={
+        404: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+    },
+)
+def delete_todo(
+    todo_id: UUID,
+    service: TodoServiceDependency,
+) -> Response:
+    """Permanently delete a TODO."""
+    logger.info(
+        "Deleting TODO in TODO router",
+        todo_id=str(todo_id),
+    )
+    service.delete_todo(todo_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

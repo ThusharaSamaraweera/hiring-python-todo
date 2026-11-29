@@ -92,6 +92,22 @@ class TodoService:
             self.session.rollback()
             raise
 
+    def delete_todo(self, todo_id: UUID) -> None:
+        """Delete one TODO and commit the transaction."""
+        logger.info(
+            "Deleting TODO in TODO service",
+            todo_id=str(todo_id),
+        )
+        try:
+            deleted = self.repository.delete_todo(todo_id)
+            if not deleted:
+                raise NotFoundError("TODO not found")
+            self.session.commit()
+            logger.info("TODO deleted successfully", todo_id=str(todo_id))
+        except Exception:
+            self.session.rollback()
+            raise
+
     def list_todos(
         self,
         done: bool | None = None,
