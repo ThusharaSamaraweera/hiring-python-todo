@@ -1,0 +1,89 @@
+#!/usr/bin/env sh
+
+set -eu
+
+staged_paths() {
+  git diff --cached --name-only --no-renames --diff-filter=ACMRD --
+}
+
+has_staged_matching() {
+  pattern=$1
+  paths=$(staged_paths) || {
+    echo "[pre-commit] ERROR: unable to inspect staged paths." >&2
+    return 2
+  }
+
+  if printf '%s\n' "$paths" | grep -Eq "$pattern"; then
+    return 0
+  fi
+
+  return 1
+}
+
+backend_changed=0
+frontend_changed=0
+backend_python_changed=0
+backend_configuration_changed=0
+
+if has_staged_matching '^server/.*\.py$'; then
+  backend_changed=1
+  backend_python_changed=1
+else
+  status=$?
+  if [ "$status" -gt 1 ]; then
+    exit "$status"
+  fi
+fi
+
+if has_staged_matching '^server/(pyproject\.toml|uv\.lock)$'; then
+  backend_changed=1
+  backend_configuration_changed=1
+else
+  status=$?
+  if [ "$status" -gt 1 ]; then
+    exit "$status"
+  fi
+fi
+
+if has_staged_matching '^client/'; then
+  frontend_changed=1
+else
+  status=$?
+  if [ "$status" -gt 1 ]; then
+    exit "$status"
+  fi
+fi
+
+if [ "$backend_changed" -eq 1 ] || [ "$frontend_changed" -eq 1 ]; then
+  echo "[pre-commit] Running lint-staged checks."
+  npx --no-install lint-staged
+else
+  echo "[pre-commit] No staged application changes; skipping lint-staged."
+fi
+
+if [ "$backend_changed" -eq 1 ]; then
+  if [ "$backend_configuration_changed" -eq 1 ]; then
+    echo "[pre-commit] Backend configuration changed; running full Ruff verification."
+    uv run --directory server --locked ruff check .
+    uv run --directory server --locked ruff format --check .
+  fi
+
+  if [ "$backend_python_changed" -eq 1 ] || [ "$backend_configuration_changed" -eq 1 ]; then
+    if [ -d server/app ] && find server/app -type f -name '*.py' -print -quit | grep -q .; then
+      echo "[pre-commit] Running mypy against server/app."
+      uv run --directory server --locked mypy app
+    else
+      echo "[pre-commit] No Python application source exists; skipping mypy."
+    fi
+  fi
+else
+  echo "[pre-commit] No staged backend changes; skipping backend checks."
+fi
+
+if [ "$frontend_changed" -eq 1 ]; then
+  echo "[pre-commit] Running frontend ESLint and TypeScript checks."
+  npm --prefix client run lint
+  npm --prefix client run typecheck
+else
+  echo "[pre-commit] No staged frontend changes; skipping frontend checks."
+fi

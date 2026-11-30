@@ -1,0 +1,65 @@
+[project]
+name = "todo-api"
+version = "0.1.0"
+description = "REST API for TODO management"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "alembic>=1.20.1",
+    "fastapi>=0.165.0",
+    "psycopg[binary]>=3.3.9",
+    "pydantic-settings>=2.16.3",
+    "sqlalchemy>=2.1.9",
+    "structlog>=26.1.0",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E4",   # pycodestyle syntax errors
+    "E7",   # pycodestyle statement errors
+    "E9",   # pycodestyle runtime errors
+    "F",    # Pyflakes undefined names and unused code
+    "B",    # flake8-bugbear likely bugs and design hazards
+    "UP",   # pyupgrade modern Python syntax
+    "N",    # pep8-naming conventions
+    "S",    # flake8-bandit common security issues
+    "A",    # flake8-builtins shadowed builtins
+    "C4",   # flake8-comprehensions unnecessary comprehension complexity
+    "SIM",  # flake8-simplify avoidable code complexity
+    "E501", # line length violations
+    "I",    # isort import grouping and ordering
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+show_error_codes = true
+pretty = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+]
